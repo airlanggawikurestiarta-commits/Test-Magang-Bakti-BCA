@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test Soal – Bakti BCA 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #16161a;
+    --surface2: #1e1e24;
+    --border: #2a2a35;
+    --accent: #f5c842;
+    --accent2: #ff6b35;
+    --green: #3ddc84;
+    --red: #ff4d6d;
+    --text: #e8e8f0;
+    --muted: #7a7a95;
+    --correct-bg: #0f2a1a;
+    --correct-border: #3ddc84;
+    --wrong-bg: #2a0f1a;
+    --wrong-border: #ff4d6d;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(245,200,66,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(245,200,66,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+    animation: fadeDown 0.6s ease;
+  }
+
+  .header-badge {
+    display: inline-block;
+    background: var(--accent);
+    color: #000;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    padding: 4px 12px;
+    border-radius: 2px;
+    margin-bottom: 16px;
+    text-transform: uppercase;
+  }
+
+  .header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 5vw, 44px);
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.1;
+    margin-bottom: 12px;
+  }
+
+  .header h1 span { color: var(--accent); }
+
+  .header p {
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  /* Progress */
+  .progress-wrap {
+    margin-bottom: 32px;
+    animation: fadeUp 0.5s ease 0.2s both;
+  }
+
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .progress-meta .soal-num {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .progress-bar-bg {
+    height: 4px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 99px;
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* Score bar */
+  .score-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    animation: fadeUp 0.5s ease 0.3s both;
+  }
+
+  .score-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background: var(--border);
+    transition: background 0.3s ease, transform 0.2s ease;
+  }
+
+  .score-dot.correct { background: var(--green); }
+  .score-dot.wrong { background: var(--red); }
+  .score-dot.active { transform: scale(1.3); background: var(--accent); }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 24px;
+    animation: slideIn 0.4s cubic-bezier(0.4,0,0.2,1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .card.answered::before { opacity: 1; }
+
+  .question-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .question-text {
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1.65;
+    color: var(--text);
+    margin-bottom: 28px;
+  }
+
+  /* Options */
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 18px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: var(--surface2);
+    user-select: none;
+  }
+
+  .option:hover:not(.disabled) {
+    border-color: var(--accent);
+    background: rgba(245,200,66,0.05);
+    transform: translateX(4px);
+  }
+
+  .option-letter {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    min-width: 22px;
+    height: 22px;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .option-text {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  /* Correct/Wrong states */
+  .option.selected-correct {
+    border-color: var(--correct-border);
+    background: var(--correct-bg);
+    animation: pulse-green 0.4s ease;
+  }
+
+  .option.selected-correct .option-letter {
+    background: var(--green);
+    border-color: var(--green);
+    color: #000;
+  }
+
+  .option.selected-wrong {
+    border-color: var(--wrong-border);
+    background: var(--wrong-bg);
+    animation: shake 0.4s ease;
+  }
+
+  .option.selected-wrong .option-letter {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
+
+  .option.show-correct {
+    border-color: var(--correct-border);
+    background: var(--correct-bg);
+  }
+
+  .option.show-correct .option-letter {
+    background: var(--green);
+    border-color: var(--green);
+    color: #000;
+  }
+
+  .option.disabled { cursor: default; }
+
+  /* Correction panel */
+  .correction {
+    margin-top: 20px;
+    padding: 18px 20px;
+    border-radius: 10px;
+    display: none;
+    animation: fadeUp 0.35s ease;
+  }
+
+  .correction.correct-panel {
+    background: var(--correct-bg);
+    border: 1px solid var(--correct-border);
+    display: block;
+  }
+
+  .correction.wrong-panel {
+    background: var(--wrong-bg);
+    border: 1px solid var(--wrong-border);
+    display: block;
+  }
+
+  .correction-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .correction-title.c { color: var(--green); }
+  .correction-title.w { color: var(--red); }
+
+  .correction-body {
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--muted);
+  }
+
+  .correction-body strong { color: var(--text); }
+
+  /* Next button */
+  .btn-next {
+    display: none;
+    margin-top: 20px;
+    padding: 13px 32px;
+    background: var(--accent);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 100%;
+  }
+
+  .btn-next:hover {
+    background: #ffd966;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(245,200,66,0.25);
+  }
+
+  .btn-next.show { display: block; animation: fadeUp 0.3s ease; }
+
+  /* Result screen */
+  .result-screen {
+    display: none;
+    text-align: center;
+    padding: 48px 32px;
+    animation: fadeUp 0.6s ease;
+  }
+
+  .result-screen.show { display: block; }
+
+  .result-emoji {
+    font-size: 64px;
+    margin-bottom: 24px;
+    animation: bounce 0.6s ease;
+  }
+
+  .result-score-big {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(56px, 12vw, 96px);
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .result-score-big span { color: var(--accent); }
+
+  .result-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 32px;
+  }
+
+  .result-breakdown {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+  }
+
+  .breakdown-item {
+    text-align: center;
+  }
+
+  .breakdown-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+  }
+
+  .breakdown-num.green { color: var(--green); }
+  .breakdown-num.red { color: var(--red); }
+
+  .breakdown-desc {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .result-message {
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 380px;
+    margin: 0 auto 40px;
+    line-height: 1.65;
+  }
+
+  .btn-restart {
+    padding: 15px 48px;
+    background: transparent;
+    color: var(--accent);
+    border: 2px solid var(--accent);
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 1px;
+  }
+
+  .btn-restart:hover {
+    background: var(--accent);
+    color: #000;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(245,200,66,0.2);
+  }
+
+  /* Review list */
+  .review-list {
+    margin-top: 40px;
+    text-align: left;
+  }
+
+  .review-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .review-item {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 14px;
+  }
+
+  .review-icon {
+    font-size: 18px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .review-q { font-size: 14px; color: var(--muted); margin-bottom: 4px; line-height: 1.5; }
+  .review-ans { font-size: 13px; font-family: 'DM Mono', monospace; }
+  .review-ans.ok { color: var(--green); }
+  .review-ans.no { color: var(--red); }
+
+  /* Animations */
+  @keyframes fadeDown { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes slideIn { from { opacity:0; transform:translateX(30px); } to { opacity:1; transform:translateX(0); } }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  @keyframes pulse-green { 0%{box-shadow:0 0 0 0 rgba(61,220,132,0.4)} 100%{box-shadow:0 0 0 12px rgba(61,220,132,0)} }
+  @keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.2)} }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <div class="header">
+    <div class="header-badge">Latihan Soal</div>
+    <h1>Bakti <span>BCA</span> 2026</h1>
+    <p>Pilihan Ganda — Verbal & Numerik</p>
+  </div>
+
+  <div id="quiz-area">
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span class="soal-num" id="soal-num">Soal 1 / 25</span>
+        <span id="score-live">Benar: 0</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="score-bar" id="score-bar"></div>
+
+    <div class="card" id="question-card">
+      <div class="question-label" id="q-label">Soal 1</div>
+      <div class="question-text" id="q-text"></div>
+      <div class="options" id="options"></div>
+      <div class="correction" id="correction"></div>
+    </div>
+
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">Soal Berikutnya →</button>
+  </div>
+
+  <div class="result-screen" id="result-screen">
+    <div class="result-emoji" id="result-emoji">🎉</div>
+    <div class="result-score-big" id="result-score"></div>
+    <div class="result-label">Skor Akhir</div>
+    <div class="result-breakdown">
+      <div class="breakdown-item">
+        <div class="breakdown-num green" id="total-benar">0</div>
+        <div class="breakdown-desc">Jawaban Benar</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-num red" id="total-salah">0</div>
+        <div class="breakdown-desc">Jawaban Salah</div>
+      </div>
+    </div>
+    <p class="result-message" id="result-message"></p>
+    <button class="btn-restart" onclick="restartQuiz()">↺ Ulangi Test</button>
+    <div class="review-list" id="review-list"></div>
+  </div>
+</div>
+
+<script>
+const soalData = [
+  {
+    q: "Apa lawan kata dari <strong>TUNGGAL</strong>?",
+    opts: ["Ganda", "Banyak", "Satu", "Majemuk"],
+    ans: 0,
+    explain: "TUNGGAL berarti satu / sendiri. Lawan katanya adalah <strong>GANDA</strong> (lebih dari satu / berpasangan)."
+  },
+  {
+    q: "<strong>STRATA</strong> memiliki makna yang sama dengan…",
+    opts: ["Pangkat", "Tingkatan", "Golongan", "Lapisan"],
+    ans: 1,
+    explain: "STRATA berarti susunan bertingkat. Sinonimnya yang paling tepat adalah <strong>TINGKATAN</strong>."
+  },
+  {
+    q: "Apa lawan kata dari <strong>MALANG</strong>?",
+    opts: ["Senang", "Bahagia", "Mujur", "Untung"],
+    ans: 2,
+    explain: "MALANG berarti sial / tidak beruntung. Lawan katanya adalah <strong>MUJUR</strong> (beruntung / nasib baik)."
+  },
+  {
+    q: "Apa lawan kata dari <strong>BERNAS</strong>?",
+    opts: ["Penuh", "Berisi", "Kosong", "Padat"],
+    ans: 2,
+    explain: "BERNAS berarti berisi penuh / padat berisi. Lawan katanya adalah <strong>KOSONG</strong>."
+  },
+  {
+    q: "Sebuah mobil berjalan dengan kecepatan konstan 60 km/jam selama 1,5 jam. Berapa jarak yang ditempuh?",
+    opts: ["80 km", "90 km", "100 km", "75 km"],
+    ans: 1,
+    explain: "Jarak = Kecepatan × Waktu = 60 × 1,5 = <strong>90 km</strong>."
+  },
+  {
+    q: "2,22 — 5,36 — 8,50 — 11,64 — 14,78 — … Angka berapa yang berikutnya?",
+    opts: ["17,82", "17,92", "18,02", "16,92"],
+    ans: 1,
+    explain: "Selisih antar angka adalah 3,14. Maka 14,78 + 3,14 = <strong>17,92</strong>."
+  },
+  {
+    q: "Pabrik kue dengan 5 orang karyawan dapat menyelesaikan pesanan dalam 4 jam. Berapa orang yang diperlukan untuk menyelesaikan pesanan yang sama dalam 30 menit?",
+    opts: ["20 orang", "30 orang", "40 orang", "50 orang"],
+    ans: 2,
+    explain: "Total kerja = 5 × 4 = 20 orang·jam. Dalam 0,5 jam dibutuhkan 20 ÷ 0,5 = <strong>40 orang</strong>."
+  },
+  {
+    q: "Kereta berangkat pukul 15:30 dan perjalanan membutuhkan 3 jam 5 menit. Kereta berhenti di 3 stasiun masing-masing 5 menit. Pukul berapa kereta tiba?",
+    opts: ["18:35", "18:40", "18:50", "19:00"],
+    ans: 2,
+    explain: "15:30 + 3j5m = 18:35. Tambah 3 stasiun × 5 menit = 15 menit → 18:35 + 15 menit = <strong>18:50</strong>."
+  },
+  {
+    q: "Dari Kota A ke Kota B (15 km) butuh 20 menit dengan motor. Jika kecepatan motor:mobil = 2:3, berapa lama waktu tempuh mobil?",
+    opts: ["10 menit", "12 menit", "13 menit 20 detik", "15 menit"],
+    ans: 2,
+    explain: "Kecepatan motor = 45 km/jam. Kecepatan mobil = 45 × 3/2 = 67,5 km/jam. Waktu = 15/67,5 jam = 2/9 jam = <strong>13 menit 20 detik</strong>."
+  },
+  {
+    q: "Budi berangkat pukul 07:00 dengan kecepatan 20 km/jam menuju kota B yang berjarak 180 km. Ia berhenti setiap 2 jam selama 30 menit. Pukul berapa Budi tiba?",
+    opts: ["16:00", "17:00", "18:00", "15:30"],
+    ans: 1,
+    explain: "Waktu berkendara = 180÷20 = 9 jam. Berhenti 4× (jam ke-2,4,6,8) × 30 menit = 2 jam. Total = 11 jam. 07:00 + 11 jam = <strong>17:00 WIB</strong>."
+  },
+  {
+    q: "Nilai rata-rata 24 siswa adalah 8,3. Setelah 1 siswa baru ikut ujian susulan, rata-rata menjadi 8,2. Berapa nilai siswa baru tersebut?",
+    opts: ["4,8", "5,2", "5,8", "6,0"],
+    ans: 2,
+    explain: "Total 24 siswa = 24 × 8,3 = 199,2. Total 25 siswa = 25 × 8,2 = 205. Nilai siswa baru = 205 − 199,2 = <strong>5,8</strong>."
+  },
+  {
+    q: "10 pada 1.030 seperti 19 pada …",
+    opts: ["1.850", "1.920", "1.957", "2.030"],
+    ans: 2,
+    explain: "1.030 ÷ 10 = 103. Maka 103 × 19 = <strong>1.957</strong>."
+  },
+  {
+    q: "13 pada 3.445 seperti 8 pada …",
+    opts: ["2.000", "2.080", "2.100", "2.120"],
+    ans: 3,
+    explain: "3.445 ÷ 13 = 265. Maka 265 × 8 = <strong>2.120</strong>."
+  },
+  {
+    q: "30 pada 4.470 seperti 18 pada …",
+    opts: ["2.480", "2.560", "2.682", "2.700"],
+    ans: 2,
+    explain: "4.470 ÷ 30 = 149. Maka 149 × 18 = <strong>2.682</strong>."
+  },
+  {
+    q: "30 pada 1.560 seperti 13 pada …",
+    opts: ["650", "676", "700", "720"],
+    ans: 1,
+    explain: "1.560 ÷ 30 = 52. Maka 52 × 13 = <strong>676</strong>."
+  },
+  {
+    q: "Tim A dari 12 pertandingan: 7 menang, 3 seri, 2 kalah (menang=3 poin, seri=1 poin, kalah=0 poin). Berapa total poin Tim A?",
+    opts: ["22", "23", "24", "25"],
+    ans: 2,
+    explain: "7 × 3 + 3 × 1 + 2 × 0 = 21 + 3 + 0 = <strong>24 poin</strong>."
+  },
+  {
+    q: "Terdapat Rp 526.000 di kas kecil. Sekretaris membeli 2 pulpen @Rp 1.800 dan 2 buku notes @Rp 5.200. Berapa sisa kas kecil?",
+    opts: ["Rp 510.000", "Rp 512.000", "Rp 514.000", "Rp 516.000"],
+    ans: 1,
+    explain: "Pengeluaran = (2×1.800) + (2×5.200) = 3.600 + 10.400 = 14.000. Sisa = 526.000 − 14.000 = <strong>Rp 512.000</strong>."
+  },
+  {
+    q: "London pukul 16:00. New York 5 jam di belakang London, dan Los Angeles 3 jam di belakang New York. Pukul berapa di Los Angeles?",
+    opts: ["07:00", "08:00", "09:00", "10:00"],
+    ans: 1,
+    explain: "New York = 16:00 − 5 = 11:00. Los Angeles = 11:00 − 3 = <strong>08:00</strong>."
+  },
+  {
+    q: "1,12 — 2,24 — 3,36 — 4,48 — 5,60 — 6,72 — … Angka berapa yang berikutnya?",
+    opts: ["7,74", "7,84", "7,94", "8,00"],
+    ans: 1,
+    explain: "Polanya: n × 1,12. Suku ke-7 = 7 × 1,12 = <strong>7,84</strong>."
+  },
+  {
+    q: "Panitia konser punya 5 hari untuk menjual tiket dengan tambahan 40 tiket setiap harinya. Berapa tiket yang harus dijual di hari pertama agar total hari ke-5 mencapai 900?",
+    opts: ["80", "90", "100", "120"],
+    ans: 2,
+    explain: "Hari 1=x, 2=x+40, 3=x+80, 4=x+120, 5=x+160. Total = 5x+400 = 900 → x = <strong>100</strong>."
+  },
+  {
+    q: "Sandra menabung Rp 500.000/bulan mulai Juni 2024 untuk laptop seharga Rp 20.000.000. Di bulan dan tahun berapakah Sandra bisa membeli laptop tersebut?",
+    opts: ["Juni 2027", "Agustus 2027", "September 2027", "Oktober 2027"],
+    ans: 2,
+    explain: "Butuh 20.000.000 ÷ 500.000 = 40 bulan. Juni 2024 + 40 bulan = <strong>September 2027</strong>."
+  },
+  {
+    q: "569 — 704 — 839 — 974 — 1.109 — … Angka berapa yang berikutnya?",
+    opts: ["1.234", "1.244", "1.254", "1.264"],
+    ans: 1,
+    explain: "Selisih antar angka = 135. Maka 1.109 + 135 = <strong>1.244</strong>."
+  },
+  {
+    q: "Ria berangkat dari Kota A pukul 13:00 dan tiba di Kota B pukul 17:30. Jarak A–B = 240 km. Ia beristirahat 30 menit. Berapa kecepatan rata-rata mobil Ria?",
+    opts: ["53,3 km/jam", "57,6 km/jam", "60 km/jam", "64 km/jam"],
+    ans: 2,
+    explain: "Total waktu = 4,5 jam. Dikurangi istirahat 0,5 jam = 4 jam berkendara. Kecepatan = 240 ÷ 4 = <strong>60 km/jam</strong>."
+  },
+  {
+    q: "Rahmat membeli 12 kotak apel dengan berat total 204 kg. Berat setiap kotak 2 kg. Berapa berat apel dalam setiap kotak?",
+    opts: ["13 kg", "14 kg", "15 kg", "16 kg"],
+    ans: 2,
+    explain: "Berat kotak semua = 12 × 2 = 24 kg. Berat apel total = 204 − 24 = 180 kg. Per kotak = 180 ÷ 12 = <strong>15 kg</strong>."
+  },
+  {
+    q: "Kereta berangkat pukul 05:00 dari Kota A ke Kota B (200 km) dengan kecepatan 40 km/jam. Berhenti setiap 2 jam selama 10 menit. Pukul berapa kereta tiba?",
+    opts: ["10:00", "10:10", "10:20", "10:30"],
+    ans: 2,
+    explain: "Waktu berkendara = 200÷40 = 5 jam. Berhenti 2× (jam ke-2 dan ke-4) × 10 menit = 20 menit. Total = 5j20m. 05:00 + 5j20m = <strong>10:20 WIB</strong>."
+  },
+  {
+    q: "Setiap penumpang mendapat bagasi gratis 15 kg. Kelebihan dikenakan Rp 15.000/kg. Jika bagasi Ani = 27 kg, berapa Ani harus membayar?",
+    opts: ["Rp 150.000", "Rp 165.000", "Rp 180.000", "Rp 195.000"],
+    ans: 2,
+    explain: "Kelebihan = 27 − 15 = 12 kg. Biaya = 12 × Rp 15.000 = <strong>Rp 180.000</strong>."
+  },
+  {
+    q: "Anak ketiga Wita berumur 17 tahun di tahun 2024. Selisih umur tiap anak = 3 tahun. Pada tahun berapa anak pertama Wita berumur 21 tahun?",
+    opts: ["2020", "2021", "2022", "2023"],
+    ans: 2,
+    explain: "Di 2024: anak ke-3 = 17, ke-2 = 20, ke-1 = 23. Anak pertama berumur 21 pada 2024 − 2 = <strong>2022</strong>."
+  }
+];
+
+let current = 0;
+let score = 0;
+let answers = [];
+let shuffled = [];
+const letters = ['A','B','C','D'];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function init() {
+  current = 0; score = 0; answers = [];
+  shuffled = shuffle(soalData);
+  document.getElementById('result-screen').classList.remove('show');
+  document.getElementById('quiz-area').style.display = 'block';
+  buildScoreBar();
+  renderQuestion();
+}
+
+function buildScoreBar() {
+  const bar = document.getElementById('score-bar');
+  bar.innerHTML = '';
+  shuffled.forEach((_,i) => {
+    const dot = document.createElement('div');
+    dot.className = 'score-dot' + (i === 0 ? ' active' : '');
+    dot.id = 'dot-' + i;
+    bar.appendChild(dot);
+  });
+}
+
+function renderQuestion() {
+  const d = shuffled[current];
+  const total = shuffled.length;
+
+  document.getElementById('soal-num').textContent = `Soal ${current+1} / ${total}`;
+  document.getElementById('score-live').textContent = `Benar: ${score}`;
+  document.getElementById('progress-fill').style.width = `${(current/total)*100}%`;
+  document.getElementById('q-label').textContent = `Soal ${current+1}`;
+  document.getElementById('q-text').innerHTML = d.q;
+
+  // update dots
+  for(let i=0;i<total;i++){
+    const dot = document.getElementById('dot-'+i);
+    dot.classList.remove('active');
+  }
+  document.getElementById('dot-'+current).classList.add('active');
+
+  const card = document.getElementById('question-card');
+  card.classList.remove('answered');
+  card.style.animation = 'none';
+  card.offsetHeight;
+  card.style.animation = 'slideIn 0.4s cubic-bezier(0.4,0,0.2,1)';
+
+  // Shuffle options tapi track index asli
+  const optIndices = shuffle([0,1,2,3]);
+  window._currentOptMap = optIndices;
+
+  const opts = document.getElementById('options');
+  opts.innerHTML = '';
+  optIndices.forEach((origIdx, newIdx) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.innerHTML = `<span class="option-letter">${letters[newIdx]}</span><span class="option-text">${d.opts[origIdx]}</span>`;
+    div.onclick = () => selectAnswer(newIdx);
+    opts.appendChild(div);
+  });
+
+  document.getElementById('correction').className = 'correction';
+  document.getElementById('correction').innerHTML = '';
+  document.getElementById('btn-next').classList.remove('show');
+}
+
+function selectAnswer(chosen) {
+  const d = shuffled[current];
+  const optMap = window._currentOptMap; // optMap[newIdx] = origIdx
+  const opts = document.querySelectorAll('.option');
+
+  // disable all
+  opts.forEach(o => { o.classList.add('disabled'); o.onclick = null; });
+
+  // cari posisi baru dari jawaban benar
+  const correctNewIdx = optMap.indexOf(d.ans);
+  const chosenOrigIdx = optMap[chosen];
+  const isCorrect = chosenOrigIdx === d.ans;
+
+  if(isCorrect) {
+    opts[chosen].classList.add('selected-correct');
+    score++;
+  } else {
+    opts[chosen].classList.add('selected-wrong');
+    opts[correctNewIdx].classList.add('show-correct');
+  }
+
+  // Update dot
+  const dot = document.getElementById('dot-' + current);
+  dot.classList.remove('active');
+  dot.classList.add(isCorrect ? 'correct' : 'wrong');
+
+  answers.push({ q: d.q, chosenText: d.opts[chosenOrigIdx], correctText: d.opts[d.ans], ok: isCorrect });
+
+  // Correction panel
+  const corr = document.getElementById('correction');
+  if(isCorrect) {
+    corr.className = 'correction correct-panel';
+    corr.innerHTML = `
+      <div class="correction-title c">✓ Jawaban Benar!</div>
+      <div class="correction-body">${d.explain}</div>
+    `;
+  } else {
+    corr.className = 'correction wrong-panel';
+    corr.innerHTML = `
+      <div class="correction-title w">✗ Kurang Tepat</div>
+      <div class="correction-body">
+        Jawaban kamu: <strong>${d.opts[chosenOrigIdx]}</strong><br>
+        Jawaban benar: <strong>${d.opts[d.ans]}</strong><br><br>
+        ${d.explain}
+      </div>
+    `;
+  }
+
+  document.getElementById('question-card').classList.add('answered');
+  document.getElementById('score-live').textContent = `Benar: ${score}`;
+
+  const btnNext = document.getElementById('btn-next');
+  btnNext.textContent = current < shuffled.length - 1 ? 'Soal Berikutnya →' : 'Lihat Hasil';
+  btnNext.classList.add('show');
+}
+
+function nextQuestion() {
+  current++;
+  if(current >= shuffled.length) {
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResult() {
+  document.getElementById('quiz-area').style.display = 'none';
+  document.getElementById('btn-next').classList.remove('show');
+
+  const total = shuffled.length;
+  const pct = Math.round((score/total)*100);
+  const salah = total - score;
+
+  let emoji = '😢', msg = 'Tetap semangat! Pelajari lagi soal-soal yang salah ya.';
+  if(pct >= 80) { emoji = '🏆'; msg = 'Luar biasa! Nilai kamu sangat bagus. Siap menghadapi tes Bakti BCA!'; }
+  else if(pct >= 60) { emoji = '👍'; msg = 'Cukup baik! Masih ada ruang untuk berkembang. Ulangi soal yang salah.'; }
+  else if(pct >= 40) { emoji = '📚'; msg = 'Perlu lebih banyak latihan. Fokus pada soal numerik dan verbal.'; }
+
+  document.getElementById('result-emoji').textContent = emoji;
+  document.getElementById('result-score').innerHTML = `<span>${pct}</span>%`;
+  document.getElementById('total-benar').textContent = score;
+  document.getElementById('total-salah').textContent = salah;
+  document.getElementById('result-message').textContent = msg;
+
+  // Review
+  const rev = document.getElementById('review-list');
+  rev.innerHTML = '<div class="review-title">📋 Review Jawaban</div>';
+  answers.forEach((a, i) => {
+    const item = document.createElement('div');
+    item.className = 'review-item';
+    item.innerHTML = `
+      <div class="review-icon">${a.ok ? '✅' : '❌'}</div>
+      <div>
+        <div class="review-q">Soal ${i+1}: ${a.q.replace(/<[^>]+>/g,'')}</div>
+        ${a.ok
+          ? `<div class="review-ans ok">✓ ${a.correctText}</div>`
+          : `<div class="review-ans no">✗ Kamu: ${a.chosenText} → Benar: ${a.correctText}</div>`
+        }
+      </div>
+    `;
+    rev.appendChild(item);
+  });
+
+  document.getElementById('result-screen').classList.add('show');
+}
+
+function restartQuiz() {
+  init();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+init();
+</script>
+</body>
+</html>
